@@ -25,11 +25,12 @@
 import uuid, server
 d = server.load("티또")  # 티또 | 삐눈
 d["goals"].append({"id": str(uuid.uuid4()), "year": 2027, "owner": "티또",
-    "type": "done",  # done(달성형) | num(수치형, target>0) | habit(습관형) | log(기록형) | check(체크형: 날짜 없이 칸만) | note(기록 안 함, 달성률 제외)
+    "type": "done",  # done(달성형) | num(수치형, target>0) | list(목록형: 책 제목처럼 적은 개수를 센다) | habit(습관형) | log(기록형) | check(체크형: 날짜 없이 칸만) | note(기록 안 함, 달성률 제외)
     "title": "목표", "memo": "",  # title은 만다라트용 짧은 단어, 세부 기준은 memo
     "cat": "", "done": False, "cur": 0, "target": 0, "unit": "", "days": []})
     # log는 추가로: "dir": "max"(월 합계 limit 미만) | "min"(이상), "limit": 500000, "unit": "원"|"회"|"시간", "log": {}
     # check는 추가로: "target": 칸 수, "unit": "월"(12)|"분기"(4)|"주"(52)|"회", "checks": []
+    # list는 추가로: "target": 12, "unit": "권", "items": []  (항목은 {"id", "text", "on": "2027-01-05"})
 assert server.save("티또", d), "다시 load해서 재시도"
 ```
 

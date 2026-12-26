@@ -1,5 +1,5 @@
 {
- "rev": 32,
+ "rev": 33,
  "years": [
   2027,
   2028,
@@ -156,12 +156,13 @@
    "cat": "자기계발",
    "title": "독서",
    "memo": "한 달 한 권, 1년 12권 이상",
-   "type": "num",
+   "type": "list",
    "target": 12,
    "unit": "권",
    "done": false,
    "cur": 0,
-   "days": []
+   "days": [],
+   "items": []
   },
   {
    "id": "05e2e006-9bd7-4414-8d30-5ea3cc841a2a",

@@ -145,6 +145,12 @@
   .checks .on { background:var(--c); color:var(--on); }
   .plain { color:var(--sub); font-size:13px; word-break:keep-all; }
   .step { flex:none; width:36px; height:36px; border-radius:8px; background:var(--fill); font-size:18px; text-align:center; }
+  .entries { margin-top:8px; }
+  .entries li { display:flex; align-items:baseline; gap:8px; padding:8px 0; font-size:13px; }
+  .entries li + li { border-top:1px solid var(--line); }
+  .entries b { flex:1; min-width:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+  .entries span, .entries button { flex:none; color:var(--sub); }
+  .entries button { text-decoration:underline; text-underline-offset:3px; }
   .label { display:flex; justify-content:space-between; margin-bottom:5px; color:var(--sub); font-size:13px; }
   .label button { color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
   .calhead { display:flex; align-items:center; justify-content:space-between; margin:12px 0 4px; font-weight:600; }
@@ -257,6 +263,7 @@ function progress(g) {
   if (g.type === 'note') return 0;
   if (g.type === 'done') return g.done ? 1 : 0;
   if (g.type === 'num') return Math.max(0, Math.min(1, g.cur / g.target));
+  if (g.type === 'list') return Math.min(1, g.items.length / g.target);
   if (g.type === 'check') return g.checks.length / g.target;
   if (g.type === 'log') return (g.dir === 'min' ? [...Array(12).keys()].reduce((s, m) => s + Math.min(1, month(g, m).sum / g.limit), 0) : kept(g)) / 12;
   const elapsed = Math.floor((new Date(ymd(new Date())) - new Date(`${g.year}-01-01`)) / 864e5) + 1;
@@ -356,6 +363,9 @@ function item(g) {
     state = '기록 안 함';
   } else if (g.type === 'done') {
     state = g.done ? (g.doneOn ? `${+g.doneOn.slice(5,7)}월 ${+g.doneOn.slice(8)}일 달성` : '달성') : '진행 전';
+  } else if (g.type === 'list') {
+    state = `${g.items.length} / ${+g.target}${esc(g.unit)}`;
+    body = meter(p);
   } else if (g.type === 'num') {
     state = `${+g.cur} / ${+g.target}${esc(g.unit)}`;
     body = meter(p);
@@ -397,6 +407,9 @@ function record(g) {
   let body;
   if (g.type === 'note') {
     body = '<p class="plain">기록하지 않는 목표입니다. 달성률에도 포함되지 않습니다.</p>';
+  } else if (g.type === 'list') { // 제목을 적으면 하나씩 센다. 최근에 적은 것이 위
+    body = `<div class="field"><input name="value" autocomplete="off" maxlength="100" aria-label="제목" placeholder="${g.title === '독서' ? '책 제목' : '제목'}"><button class="primary">추가</button></div>
+      ${g.items.length ? `<ul class="entries">${g.items.map(x => `<li><b>${esc(x.text)}</b><span class="num">${+x.on.slice(5,7)}월 ${+x.on.slice(8)}일</span>${VIEW ? '' : `<button type="button" data-act="remove" data-item="${esc(x.id)}" aria-label="${esc(x.text)} 지우기">지우기</button>`}</li>`).reverse().join('')}</ul>` : VIEW ? '<p class="plain">아직 기록이 없습니다.</p>' : ''}`;
   } else if (VIEW && (g.type === 'done' || g.type === 'num')) {
     body = `<p class="plain num">${g.type === 'num' ? `${+g.cur} / ${+g.target}${esc(g.unit)}` : g.done ? '달성' : '진행 전'}</p>`;
   } else if (g.type === 'done') {
@@ -485,6 +498,7 @@ $('#app').addEventListener('click', e => {
   }
   if (act === 'day') { const d = el.dataset.day; g.days = g.days.includes(d) ? g.days.filter(x => x !== d) : [...g.days, d]; }
   if (act === 'toggle') { g.done = !g.done; g.doneOn = g.done ? ymd(new Date()) : ''; }
+  if (act === 'remove') g.items = g.items.filter(x => x.id !== el.dataset.item);
   if (act === 'step') g.cur = Math.max(0, +g.cur + +el.dataset.m);
   if (act === 'check') { const n = +el.dataset.m; g.checks = g.checks.includes(n) ? g.checks.filter(x => x !== n) : [...g.checks, n]; }
   if (act === 'clear') delete g.log[date];
@@ -502,6 +516,11 @@ $('#app').addEventListener('submit', e => {
   if (!input || VIEW) return;
   const owner = e.target.closest('section').dataset.owner, { id, date } = entry[owner];
   const g = data.users[owner].goals.find(g => g.id === id);
+  if (g.type === 'list') {
+    const title = input.value.trim();
+    if (title) { g.items.push({ id: crypto.randomUUID(), text: title, on: ymd(new Date()) }); save(owner); }
+    return document.querySelector(`[data-owner="${owner}"] .field input`).focus();
+  }
   const text = input.value.replace(/시간|[,\s원회]/g, '');
   const value = text.endsWith('만') ? Number(text.slice(0, -1)) * 10000 : Number(text);
   if (!text || !(value >= 0)) {

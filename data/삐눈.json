@@ -1,5 +1,5 @@
 {
- "rev": 13,
+ "rev": 14,
  "years": [
   2027,
   2028,
@@ -139,12 +139,13 @@
    "cat": "자기계발",
    "title": "독서",
    "memo": "1년에 5권",
-   "type": "num",
+   "type": "list",
    "target": 5,
    "unit": "권",
    "done": false,
    "cur": 0,
-   "days": []
+   "days": [],
+   "items": []
   },
   {
    "id": "6926eca7-6ddd-41ec-80c0-88419e556300",
