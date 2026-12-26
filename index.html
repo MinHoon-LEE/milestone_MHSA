@@ -2,10 +2,11 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>마일스톤</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'><path fill='%23191d24' d='M0 0h5v5H0zM6.5 0h5v5h-5zM13 0h5v5h-5zM0 6.5h5v5H0zM13 6.5h5v5h-5zM0 13h5v5H0zM6.5 13h5v5h-5zM13 13h5v5h-5z'/><path fill='%23cf3a68' d='M6.5 6.5h5v5h-5z'/></svg>">
 <style>
-  @font-face { font-family:Pretendard; src:url(/font.woff2) format("woff2"); font-weight:45 920; font-display:swap; }
+  @font-face { font-family:Pretendard; src:url(font.woff2) format("woff2"), url(font/PretendardVariable.woff2) format("woff2"); font-weight:45 920; font-display:swap; }
 
   :root {
     color-scheme:light dark;
@@ -166,6 +167,11 @@
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); max-width:min(560px,90vw); padding:11px 16px; border-radius:10px; background:var(--ink); color:var(--surface); font-weight:500; }
   #toast:empty { display:none; }
 
+  /* 외부 주소: 보기 전용 */
+  .view #sync, .view .entry .label, .view .field { display:none; }
+  .view .today button, .view .checks button, .view .cal button { pointer-events:none; }
+  .view .cal .sel i { box-shadow:none; }
+
   @media (max-width:1500px) {
     .who { padding:10px 16px 8px; } .who h2 { font-size:18px; }
     .mandal { padding:0 12px 0 16px; gap:4px; } .top { padding-bottom:10px; }
@@ -183,6 +189,11 @@
     .entry { border-top:1px solid var(--line); order:-1; }
     .list { overflow:visible; min-height:90px; }
   }
+  @media (max-width:500px) {
+    #app { padding:0 6px 6px; }
+    .mandal { padding:0 6px; gap:3px; }
+    .block > * { padding:0; font-size:10px; }
+  }
 </style>
 <main>
   <header class="bar">
@@ -199,6 +210,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const OWNERS = ['티또', '삐눈'];
+// 이 PC가 아닌 주소(GitHub Pages)로 열면 보기 전용. 저장소의 data 파일을 바로 읽는다
+const VIEW = !['localhost', '127.0.0.1'].includes(location.hostname);
+document.documentElement.classList.toggle('view', VIEW);
+async function read(url) { const r = await fetch(url, { cache:'no-cache' }); if (!r.ok) throw 0; return r.json(); }
 // 가운데(null)를 둘러싼 3×3 배치 순서. <wbr>은 좁은 칸에서 줄이 바뀌는 자리
 const CATS = ['운동', '건강', '금융', '커리어', null, '자기계발', '취미', '자기관리', '버킷리스트'];
 const LABEL = { 자기계발:'자기<wbr>계발', 자기관리:'자기<wbr>관리', 버킷리스트:'버킷<wbr>리스트' };
@@ -253,17 +268,18 @@ const meter = p => `<div class="meter" style="--p:${p}%"><i></i></div>`;
 
 async function load() {
   try {
-    const r = await fetch('/data');
-    if (!r.ok) throw 0;
-    data = await r.json();
+    data = VIEW
+      ? { users: Object.fromEntries(await Promise.all(OWNERS.map(async o => [o, await read(`data/${encodeURIComponent(o)}.json`)]))) }
+      : await read('/data');
     const now = new Date().getFullYear(), years = allYears();
     if (!years.includes(year)) year = years.includes(now) ? now : years[0];
     render();
-  } catch { toast('기록을 불러오지 못했습니다. 서버가 켜져 있는지 확인하세요.', true); }
+  } catch { toast(`기록을 불러오지 못했습니다. ${VIEW ? '잠시 뒤 다시 여세요.' : '서버가 켜져 있는지 확인하세요.'}`, true); }
 }
 
 // 저장은 순서대로 하나씩
 function save(owner) {
+  if (VIEW) return;
   render();
   saving = saving.then(async () => {
     const doc = data.users[owner];
@@ -381,6 +397,8 @@ function record(g) {
   let body;
   if (g.type === 'note') {
     body = '<p class="plain">기록하지 않는 목표입니다. 달성률에도 포함되지 않습니다.</p>';
+  } else if (VIEW && (g.type === 'done' || g.type === 'num')) {
+    body = `<p class="plain num">${g.type === 'num' ? `${+g.cur} / ${+g.target}${esc(g.unit)}` : g.done ? '달성' : '진행 전'}</p>`;
   } else if (g.type === 'done') {
     body = g.done ? '<button type="button" class="primary wide quiet" data-act="toggle">달성 취소</button>' : '<button type="button" class="primary wide" data-act="toggle">달성 완료</button>';
   } else if (g.type === 'num') {
@@ -409,7 +427,7 @@ const sign = el => { const s = el.closest('section'); return s && el.dataset.act
 function render() {
   const focus = sign(document.activeElement);
   const years = allYears(), next = Math.max(...years) + 1, today = ymd(new Date());
-  $('#year').innerHTML = years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}년</option>`).join('') + `<option value="add">${next}년 추가</option>`;
+  $('#year').innerHTML = years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}년</option>`).join('') + (VIEW ? '' : `<option value="add">${next}년 추가</option>`);
   const dday = Math.round((new Date(`${year}-01-01`) - new Date(today)) / 864e5);
   for (const section of document.querySelectorAll('.person')) {
     const owner = section.dataset.owner, part = s => section.querySelector(s);
@@ -458,6 +476,7 @@ $('#app').addEventListener('click', e => {
     return render();
   }
   if (act === 'prev' || act === 'next') { months[g.id] = shownMonth(g) + (act === 'next' ? 1 : -1); return render(); }
+  if (VIEW) return; // 아래부터는 기록을 바꾸는 동작
   if (act === 'day' && g.type === 'log') {
     entry[owner] = { id: g.id, date: el.dataset.day };
     months[g.id] = +el.dataset.day.slice(5,7) - 1;
@@ -480,7 +499,7 @@ $('#app').addEventListener('change', e => {
 $('#app').addEventListener('submit', e => {
   e.preventDefault();
   const input = e.target.elements.value;
-  if (!input) return;
+  if (!input || VIEW) return;
   const owner = e.target.closest('section').dataset.owner, { id, date } = entry[owner];
   const g = data.users[owner].goals.find(g => g.id === id);
   const text = input.value.replace(/시간|[,\s원회]/g, '');
