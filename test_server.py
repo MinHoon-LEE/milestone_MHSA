@@ -47,6 +47,9 @@ def add(pc, owner):
     assert server.sync() == "업데이트했습니다."
 
 
+shutil.copy(real_root / ".gitattributes", tmp / "a")
+run(tmp / "a", "add", ".gitattributes")
+run(tmp / "a", "commit", "-m", "init")
 add("a", "티또")
 # b는 a의 커밋을 모르는 상태에서 올린다
 add("b", "삐눈")
@@ -54,6 +57,50 @@ server.ROOT = tmp / "a"
 server.pull()
 assert server.load("티또")["notes"] == {"a": "티또"}
 assert server.load("삐눈")["notes"] == {"b": "삐눈"}
+
+# 같은 사람의 기록을 두 PC가 동시에 고쳐도 합쳐진다
+GOAL = {"id": "g1", "cur": 0, "days": [], "log": {}}
+
+
+def edit(pc, change):
+    server.ROOT = tmp / pc
+    data = server.load("티또")
+    change(data)
+    assert server.save("티또", data)
+
+
+edit("a", lambda d: d["goals"].append(dict(GOAL, days=["2027-01-01"], log={"2027-01-09": 1})))
+server.sync()
+server.ROOT = tmp / "b"
+server.pull()
+
+
+def by_a(d):
+    d["goals"][0]["days"].append("2027-01-02")
+    d["goals"][0]["log"]["2027-01-05"] = 1
+    del d["goals"][0]["log"]["2027-01-09"]
+
+
+def by_b(d):
+    d["goals"][0]["days"].append("2027-01-03")
+    d["goals"][0]["cur"] = 3
+    d["goals"].append(dict(GOAL, id="g2"))
+
+
+edit("a", by_a)
+server.sync()
+edit("b", by_b)
+stale = server.load("티또")  # b에 열려 있던 탭
+server.pull()  # 앱을 켤 때. 아직 올리지 않은 기록이 있는 상태
+merged = server.load("티또")
+assert sorted(merged["goals"][0]["days"]) == ["2027-01-01", "2027-01-02", "2027-01-03"]
+assert merged["goals"][0]["log"] == {"2027-01-05": 1}, "지운 기록이 되살아나면 안 됨"
+assert merged["goals"][0]["cur"] == 3 and [g["id"] for g in merged["goals"]] == ["g1", "g2"]
+assert server.save("티또", stale) is None, "합치기 전 탭이 덮어쓰면 안 됨"
+server.sync()
+server.ROOT = tmp / "a"
+server.pull()
+assert server.load("티또") == merged
 server.ROOT = real_root
 shutil.rmtree(tmp, ignore_errors=True)
 print("OK")

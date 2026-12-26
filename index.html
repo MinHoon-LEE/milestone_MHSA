@@ -526,6 +526,21 @@ addEventListener('focus', () => {
   if (input.matches?.('.field input') && input.value !== input.defaultValue) return;
   saving.then(load);
 });
-load();
+// 앱을 열면 저장된 기록을 먼저 보여주고, 다른 PC에서 올린 기록을 받아 합친다
+async function start() {
+  await load();
+  if (VIEW) return;
+  const busy = '최신 기록을 받는 중입니다.';
+  toast(busy, true);
+  try {
+    const r = await fetch('/pull', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    if (!r.ok) throw 0;
+    if ((await r.json()).reload) return location.reload();
+    await saving;
+    await load();
+    if ($('#toast').textContent === busy) toast('');
+  } catch { toast('최신 기록을 받지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.', true); }
+}
+start();
 </script>
 </html>
