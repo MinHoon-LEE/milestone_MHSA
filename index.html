@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마일스톤</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'><path fill='%23191d24' d='M0 0h5v5H0zM6.5 0h5v5h-5zM13 0h5v5h-5zM0 6.5h5v5H0zM13 6.5h5v5h-5zM0 13h5v5H0zM6.5 13h5v5h-5zM13 13h5v5h-5z'/><path fill='%23cf3a68' d='M6.5 6.5h5v5h-5z'/></svg>">
+<style>
+  @font-face { font-family:Pretendard; src:url(/font.woff2) format("woff2"); font-weight:45 920; font-display:swap; }
+
+  :root {
+    color-scheme:light dark;
+    --canvas:#eceef1; --surface:#fff; --fill:#f4f5f7; --line:#e3e6ea;
+    --ink:#191d24; --sub:#636b77; --faint:#9aa1ac; --on:#fff;
+  }
+  [data-owner="티또"] { --c:#2459d3; --soft:#eaf0fd; --mid:#c3d3f8; }
+  [data-owner="삐눈"] { --c:#c93562; --soft:#fcecf1; --mid:#f5c6d5; }
+  @media (prefers-color-scheme:dark) {
+    :root { --canvas:#0e1013; --surface:#17191d; --fill:#202328; --line:#2b2f36; --ink:#eceef1; --sub:#a0a7b2; --faint:#6c737e; --on:#111317; }
+    [data-owner="티또"] { --c:#86a9ff; --soft:#1d2740; --mid:#30447a; }
+    [data-owner="삐눈"] { --c:#ff8fb1; --soft:#3a1f29; --mid:#6e3447; }
+  }
+
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--canvas); color:var(--ink); font:14px/1.5 Pretendard,"Malgun Gothic",sans-serif; letter-spacing:-.01em; -webkit-font-smoothing:antialiased; }
+  h1, h2, h3, p, ul { margin:0; padding:0; }
+  ul { list-style:none; }
+  button, input, select { font:inherit; letter-spacing:inherit; color:inherit; }
+  button { background:none; border:0; padding:0; cursor:pointer; text-align:inherit; }
+  button:disabled { cursor:default; }
+  :focus-visible { outline:2px solid var(--c,var(--ink)); outline-offset:2px; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  main { height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr); }
+
+  /* 상단 바 */
+  .bar { display:flex; align-items:center; gap:16px; height:52px; padding:0 20px; }
+  .bar h1 { display:flex; align-items:center; gap:9px; font-size:17px; font-weight:700; letter-spacing:-.03em; }
+  .bar svg { width:17px; height:17px; }
+  #year { appearance:none; height:32px; padding:0 30px 0 12px; border:0; border-radius:8px; font-weight:600; cursor:pointer;
+    background:var(--surface) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23808791' stroke-width='1.6'><path d='m1 1 4 4 4-4'/></svg>") no-repeat right 11px center; }
+  #sync { margin-left:auto; height:32px; padding:0 14px; border-radius:8px; background:var(--ink); color:var(--surface); font-weight:600; }
+  #sync:hover { opacity:.85; }
+  #sync:disabled { opacity:.5; }
+
+  /* 두 사람 */
+  #app { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0 12px 12px; min-height:0; }
+  .person { display:grid; grid-template-rows:auto auto minmax(0,1fr); min-width:0; min-height:0; background:var(--surface); border-radius:14px; overflow:hidden; }
+  .who { display:flex; align-items:baseline; gap:12px; padding:14px 20px 10px; }
+  .who h2 { font-size:20px; font-weight:700; letter-spacing:-.035em; }
+  .who h2 b { color:var(--c); font-weight:inherit; }
+  .who .dday { color:var(--sub); font-size:13px; }
+  .who .total { margin-left:auto; color:var(--sub); font-size:13px; }
+  .who .total b { margin-left:6px; color:var(--ink); font-size:20px; font-weight:700; }
+
+  .top, .bottom { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); min-height:0; }
+  .top { padding-bottom:14px; }
+  .bottom { border-top:1px solid var(--line); }
+  .info, .entry { border-left:1px solid var(--line); }
+  .info, .list, .entry { overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+
+  /* 만다라트 */
+  .mandal { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:0 16px 0 20px; }
+  .block { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:clamp(25px,4.15vh,42px); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+  .block > * { display:flex; align-items:center; justify-content:center; min-width:0; padding:0 2px; background:var(--surface); font-size:clamp(11px,1.35vh,13px); line-height:1.15; text-align:center; word-break:keep-all; overflow:hidden; }
+  .block .goal { font-weight:500; background-image:linear-gradient(var(--c),var(--c)); background-repeat:no-repeat; background-position:left bottom; background-size:var(--p,0%) 3px; }
+  .block button:hover { background-color:var(--fill); }
+  .block .goal.full { background-color:var(--mid); background-image:none; font-weight:600; }
+  .block .goal.sel { box-shadow:inset 0 0 0 2px var(--c); }
+  .block .cat { background-color:var(--soft); color:var(--c); font-weight:700; }
+  .block .cat:hover { background-color:var(--mid); }
+  .block .cat.none { background-color:var(--fill); color:var(--faint); font-weight:600; }
+  .block .cat[aria-pressed=true] { background-color:var(--mid); }
+  .block .me { flex-direction:column; background:var(--c); color:var(--on); font-weight:700; }
+  .block .me:hover { background:var(--c); }
+  .block.picked { border-color:var(--c); box-shadow:0 0 0 1px var(--c); }
+
+  /* 대분류 설명 */
+  .info { contain:size; padding:2px 20px 0 18px; }
+  .info header { display:flex; align-items:baseline; justify-content:space-between; }
+  .info h3 { font-size:17px; font-weight:700; letter-spacing:-.03em; }
+  .info header b { font-size:17px; font-weight:700; color:var(--c); }
+  .info p { margin-top:4px; color:var(--sub); font-size:13px; white-space:pre-wrap; word-break:keep-all; }
+  .info ul { margin-top:12px; }
+  .info li button { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; width:100%; padding:6px 0; font-size:13px; font-weight:500; }
+  .info li button:hover span:first-child, .info li [aria-pressed=true] span:first-child { color:var(--c); }
+  .info li [aria-pressed=true] span:first-child { font-weight:700; }
+  .info li .num { color:var(--sub); }
+
+  .meter { height:4px; border-radius:2px; background:var(--fill); overflow:hidden; }
+  .meter i { display:block; height:100%; width:var(--p,0%); border-radius:2px; background:var(--c); }
+  .info .meter { grid-column:1/-1; }
+
+  /* 중분류 목록 */
+  .list { display:flex; flex-direction:column; }
+  .list > * { flex:none; }
+  .today { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:14px 20px 12px; color:var(--sub); font-size:13px; }
+  .today button { height:28px; padding:0 11px; border-radius:7px; background:var(--fill); color:var(--ink); font-weight:600; }
+  .today button.on { background:var(--c); color:var(--on); }
+  .item { padding:12px 20px 14px; cursor:pointer; }
+  .item + .item { border-top:1px solid var(--line); }
+  .item:hover { background:var(--fill); }
+  .item.sel { background:var(--soft); }
+  .item + .item.sel, .item.sel + .item { border-top-color:transparent; }
+  .item .line { display:flex; align-items:baseline; gap:8px; }
+  .item .name { color:var(--c); font-size:13px; font-weight:700; }
+  .item .state { margin-left:auto; color:var(--sub); font-size:13px; }
+  .item .rate { min-width:46px; text-align:right; font-size:20px; font-weight:700; line-height:1.2; }
+  .item .memo { font-size:17px; font-weight:700; line-height:1.4; letter-spacing:-.03em; word-break:keep-all; }
+  .item .now { margin-top:2px; color:var(--sub); font-size:13px; }
+  .item .now b { color:var(--ink); font-weight:600; }
+  .item .now em { margin-left:8px; color:var(--c); font-style:normal; font-weight:600; }
+  .item .meter { height:6px; margin-top:9px; border-radius:3px; }
+  .item:hover .meter { background:var(--line); }
+  .item.sel .meter { background:var(--mid); }
+
+  .months { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:3px; margin-top:9px; }
+  .months button { display:flex; flex-direction:column; align-items:center; padding:3px 0 4px; border-radius:5px; background:var(--fill); color:var(--faint); font-size:11px; line-height:1.3; white-space:nowrap; overflow:hidden; }
+  .months b { font-weight:600; letter-spacing:-.04em; }
+  .item:hover .months button:not(.ok), .item.sel .months button:not(.ok) { background:var(--surface); }
+  .months button:hover { filter:brightness(.96); }
+  .months .cur, .months .has { color:var(--ink); }
+  .months .ok { background:var(--c); color:var(--on); }
+  .months .no { color:var(--sub); box-shadow:inset 0 0 0 1px var(--faint); }
+
+  .list > .empty { margin:auto; padding:0 20px; color:var(--faint); }
+  .entry:empty { border:0; padding:0; }
+  .bottom:has(.entry:empty) { grid-template-columns:minmax(0,1fr); }
+
+  /* 기록 */
+  .entry { padding:12px 20px 14px 18px; }
+  .entry h3 { font-size:14px; font-weight:700; }
+  .entry form { margin-top:10px; }
+  .field { display:flex; align-items:center; gap:6px; }
+  .field input { flex:1; min-width:0; width:100%; height:36px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-weight:600; }
+  .field input::placeholder { color:var(--faint); font-weight:400; }
+  .field input:focus { outline:2px solid var(--c); outline-offset:-1px; border-color:transparent; }
+  .primary { height:36px; padding:0 14px; border-radius:8px; background:var(--c); color:var(--on); font-weight:600; white-space:nowrap; }
+  .primary:hover { filter:brightness(.93); }
+  .primary.wide { width:100%; height:40px; text-align:center; }
+  .quiet { background:var(--fill); color:var(--ink); }
+  .checks { display:grid; grid-template-columns:repeat(auto-fill,minmax(58px,1fr)); gap:5px; }
+  .checks button { height:38px; border-radius:8px; background:var(--fill); color:var(--sub); font-size:13px; font-weight:600; text-align:center; }
+  .checks button:hover { filter:brightness(.96); }
+  .checks .on { background:var(--c); color:var(--on); }
+  .plain { color:var(--sub); font-size:13px; word-break:keep-all; }
+  .step { flex:none; width:36px; height:36px; border-radius:8px; background:var(--fill); font-size:18px; text-align:center; }
+  .label { display:flex; justify-content:space-between; margin-bottom:5px; color:var(--sub); font-size:13px; }
+  .label button { color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
+  .calhead { display:flex; align-items:center; justify-content:space-between; margin:12px 0 4px; font-weight:600; }
+  .calhead button { display:grid; place-items:center; width:28px; height:28px; border-radius:7px; }
+  .calhead button:hover:enabled { background:var(--fill); }
+  .calhead button:disabled { opacity:.25; }
+  .calhead svg { width:8px; height:12px; fill:none; stroke:currentColor; stroke-width:1.8; }
+  .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; font-size:12px; }
+  .cal > span { padding:2px 0 4px; color:var(--faint); font-size:11px; }
+  .cal button { display:flex; flex-direction:column; align-items:center; padding:1px 0; border-radius:7px; }
+  .cal.log button { height:39px; }
+  .cal i { display:grid; place-items:center; width:25px; height:25px; border-radius:50%; font-style:normal; font-weight:500; }
+  .cal button:hover:enabled i { background:var(--fill); }
+  .cal button:disabled { color:var(--faint); }
+  .cal .today i { color:var(--c); font-weight:800; }
+  .cal .sel i { box-shadow:inset 0 0 0 1.5px var(--c); }
+  .cal .on i, .cal .on:hover:enabled i { background:var(--c); color:var(--on); }
+  .cal small { color:var(--c); font-size:10px; font-weight:600; line-height:1.1; letter-spacing:-.04em; white-space:nowrap; }
+
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); max-width:min(560px,90vw); padding:11px 16px; border-radius:10px; background:var(--ink); color:var(--surface); font-weight:500; }
+  #toast:empty { display:none; }
+
+  @media (max-width:1500px) {
+    .who { padding:10px 16px 8px; } .who h2 { font-size:18px; }
+    .mandal { padding:0 12px 0 16px; gap:4px; } .top { padding-bottom:10px; }
+    .info, .entry { padding-left:14px; padding-right:14px; }
+    .item, .today { padding-left:16px; padding-right:16px; }
+    .item .memo { font-size:16px; }
+    .months { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  }
+  @media (max-width:900px) {
+    main { height:auto; }
+    #app, .top, .bottom { grid-template-columns:minmax(0,1fr); }
+    .person { overflow:visible; }
+    .info { contain:none; padding-top:14px; }
+    .info, .entry { border-left:0; padding-left:20px; }
+    .entry { border-top:1px solid var(--line); order:-1; }
+    .list { overflow:visible; min-height:90px; }
+  }
+</style>
+<main>
+  <header class="bar">
+    <h1><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M0 0h5v5H0zM6.5 0h5v5h-5zM13 0h5v5h-5zM0 6.5h5v5H0zM13 6.5h5v5h-5zM0 13h5v5H0zM6.5 13h5v5h-5zM13 13h5v5h-5z"/><path fill="#cf3a68" d="M6.5 6.5h5v5h-5z"/></svg>마일스톤</h1>
+    <select id="year" aria-label="연도"></select>
+    <button id="sync">업데이트</button>
+  </header>
+  <div id="app"></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const OWNERS = ['티또', '삐눈'];
+// 가운데(null)를 둘러싼 3×3 배치 순서. <wbr>은 좁은 칸에서 줄이 바뀌는 자리
+const CATS = ['운동', '건강', '금융', '커리어', null, '자기계발', '취미', '자기관리', '버킷리스트'];
+const LABEL = { 자기계발:'자기<wbr>계발', 자기관리:'자기<wbr>관리', 버킷리스트:'버킷<wbr>리스트' };
+const DESC = { 운동:'꾸준히 몸을 움직이는 목표', 건강:'몸과 마음을 돌보는 목표', 금융:'모으고 관리하는 돈 목표', 커리어:'일과 진로 목표',
+  자기계발:'공부와 성장 목표', 취미:'즐거워서 하는 것', 자기관리:'생활 습관 목표', 버킷리스트:'한 번은 꼭 해보고 싶은 것' };
+const PREV = '<svg viewBox="0 0 8 12"><path d="M6.5 1 1.5 6l5 5"/></svg>', NEXT = '<svg viewBox="0 0 8 12"><path d="m1.5 1 5 5-5 5"/></svg>';
+
+let data, year, saving = Promise.resolve(), toastTimer;
+const months = {};   // 목표별로 보고 있는 달
+const selected = {}; // 사람별로 고른 대분류
+const entry = {};    // 사람별로 고른 중분류와 날짜 {id, date}
+
+$('#app').innerHTML = OWNERS.map(o => `<section class="person" data-owner="${o}">
+  <div class="who"></div>
+  <div class="top"><div class="mandal"></div><aside class="info"></aside></div>
+  <div class="bottom"><div class="list"></div><div class="entry"></div></div>
+</section>`).join('');
+
+function toast(text, keep) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = text;
+  if (!keep) toastTimer = setTimeout(() => $('#toast').textContent = '', 4000);
+}
+
+const allYears = () => [...new Set(OWNERS.flatMap(o => data.users[o].years))].sort();
+
+// 기록형: 그 달 합계와 기준 충족 여부 (max: 미만, min: 이상)
+function month(g, m) {
+  const prefix = `${g.year}-${pad(m+1)}-`;
+  const sum = Object.entries(g.log).reduce((s, [d, v]) => d.startsWith(prefix) ? s + v : s, 0);
+  return { sum, ok: g.dir === 'max' ? sum < g.limit : sum >= g.limit };
+}
+// 기준을 지킨 달 수. '이상' 목표는 채운 즉시, '미만' 목표는 달이 끝나야 센다
+const kept = g => [...Array(12).keys()].filter(m => (g.dir === 'min' || ymd(new Date(g.year, m+1, 1)) <= ymd(new Date())) && month(g, m).ok).length;
+const short = (v, unit) => unit === '원' && v >= 10000 ? `${+(v/10000).toFixed(1)}만` : `${v.toLocaleString()}${unit}`;
+const shownMonth = g => { const now = new Date();
+  return months[g.id] ?? (now.getFullYear() === g.year ? now.getMonth() : now.getFullYear() > g.year ? 11 : 0); };
+
+// 0~1. 습관은 올해 지나간 날 중 체크한 비율, 기록형 '이상'은 달마다 채운 만큼, '미만'은 지킨 달 / 12
+function progress(g) {
+  if (g.type === 'note') return 0;
+  if (g.type === 'done') return g.done ? 1 : 0;
+  if (g.type === 'num') return Math.max(0, Math.min(1, g.cur / g.target));
+  if (g.type === 'check') return g.checks.length / g.target;
+  if (g.type === 'log') return (g.dir === 'min' ? [...Array(12).keys()].reduce((s, m) => s + Math.min(1, month(g, m).sum / g.limit), 0) : kept(g)) / 12;
+  const elapsed = Math.floor((new Date(ymd(new Date())) - new Date(`${g.year}-01-01`)) / 864e5) + 1;
+  const total = (new Date(`${g.year+1}-01-01`) - new Date(`${g.year}-01-01`)) / 864e5;
+  return elapsed < 1 ? 0 : Math.min(1, g.days.length / Math.min(elapsed, total));
+}
+const rateOf = all => { const list = all.filter(g => g.type !== 'note'); return list.length ? Math.round(list.reduce((s, g) => s + progress(g), 0) / list.length * 100) : 0; };
+const meter = p => `<div class="meter" style="--p:${p}%"><i></i></div>`;
+
+async function load() {
+  try {
+    const r = await fetch('/data');
+    if (!r.ok) throw 0;
+    data = await r.json();
+    const now = new Date().getFullYear(), years = allYears();
+    if (!years.includes(year)) year = years.includes(now) ? now : years[0];
+    render();
+  } catch { toast('기록을 불러오지 못했습니다. 서버가 켜져 있는지 확인하세요.', true); }
+}
+
+// 저장은 순서대로 하나씩
+function save(owner) {
+  render();
+  saving = saving.then(async () => {
+    const doc = data.users[owner];
+    const r = await fetch('/data/' + encodeURIComponent(owner), { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(doc) });
+    if (r.status === 409) { await load(); toast('다른 창에서 먼저 바뀐 내용을 불러왔습니다. 방금 입력한 내용을 다시 저장하세요.', true); return; }
+    if (!r.ok) throw 0;
+    doc.rev = (await r.json()).rev;
+  }).catch(() => toast('저장하지 못했습니다. 서버가 켜져 있는지 확인하세요.', true));
+}
+
+$('#sync').onclick = async () => {
+  const button = $('#sync');
+  button.disabled = true; button.textContent = '업데이트 중';
+  await saving;
+  try {
+    const r = await fetch('/sync', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    const { message } = await r.json();
+    await load();
+    toast(r.ok ? message : `업데이트하지 못했습니다. ${message}`, !r.ok);
+  } catch { toast('업데이트하지 못했습니다. 서버가 켜져 있는지 확인하세요.', true); }
+  button.disabled = false; button.textContent = '업데이트';
+};
+
+function mandalart(owner, goals) {
+  const pick = selected[owner], id = entry[owner]?.id;
+  const cat = (c, main) => {
+    const has = goals.some(g => g.cat === c);
+    return `<button class="cat ${has ? '' : 'none'}" data-act="cat" data-cat="${c}" ${main ? `aria-pressed="${pick === c}"` : 'tabindex="-1"'}><span>${LABEL[c] ?? c}</span></button>`;
+  };
+  return CATS.map(block => {
+    if (!block) return `<div class="block">${CATS.map(c => c ? cat(c, true)
+      : `<button class="me" data-act="cat" data-cat="" aria-label="전체 보기"><span>${owner}</span><span class="num">${rateOf(goals)}%</span></button>`).join('')}</div>`;
+    const list = goals.filter(g => g.cat === block);
+    const cells = list.slice(0, list.length > 8 ? 7 : 8).map(g => {
+      const p = Math.round(progress(g) * 100);
+      return `<button class="goal ${p === 100 ? 'full' : ''} ${id === g.id ? 'sel' : ''}" data-act="goal" data-goal="${esc(g.id)}" data-cat="${block}" title="${esc(g.memo || g.title)}" style="--p:${p}%">${esc(g.title)}</button>`;
+    });
+    if (list.length > 8) cells.push(`<button data-act="cat" data-cat="${block}">+${list.length - 7}</button>`);
+    while (cells.length < 8) cells.push('<span></span>');
+    cells.splice(4, 0, cat(block, false));
+    return `<div class="block ${pick === block ? 'picked' : ''}">${cells.join('')}</div>`;
+  }).join('');
+}
+
+// 대분류 설명: 고른 대분류의 목표들, 고르지 않았으면 대분류별 달성률
+function info(owner, goals, shown) {
+  const pick = selected[owner], note = data.users[owner].notes?.[`${year}|${owner}|${pick}`];
+  const row = (attrs, name, p) => `<li><button ${attrs}><span>${name}</span>${p === null ? '' : `<span class="num">${p}%</span>${meter(p)}`}</button></li>`;
+  const rows = pick
+    ? shown.map(g => row(`data-act="goal" data-goal="${esc(g.id)}" data-cat="${pick}" aria-pressed="${entry[owner]?.id === g.id}"`, esc(g.title), g.type === 'note' ? null : Math.round(progress(g) * 100)))
+    : CATS.filter(c => goals.some(g => g.cat === c)).map(c => row(`data-act="cat" data-cat="${c}"`, c, rateOf(goals.filter(g => g.cat === c))));
+  return `<header><h3>${pick || '분야별 달성률'}</h3>${pick ? `<b class="num">${rateOf(shown)}%</b>` : ''}</header>
+    ${pick ? `<p>${esc(note || DESC[pick])}</p>` : ''}<ul>${rows.join('')}</ul>`;
+}
+
+// 월별 현황: 누르면 달력이 그 달로 이동
+function tracker(g) {
+  const today = ymd(new Date());
+  return `<div class="months num">${[...Array(12).keys()].map(m => {
+    const first = ymd(new Date(g.year, m, 1)), ended = ymd(new Date(g.year, m+1, 1)) <= today, future = first > today;
+    const { sum, ok } = g.type === 'log' ? month(g, m)
+      : (n => ({ sum: n, ok: n > 0 }))(g.days.filter(d => d.startsWith(first.slice(0, 7))).length);
+    const value = future && !sum ? '&nbsp;' : g.type === 'log' ? short(sum, g.unit) : `${sum}일`;
+    const early = g.dir === 'min' && ok, state = ended || early ? (ok ? 'ok' : 'no') : future ? (sum ? 'has' : '') : 'cur';
+    const word = ended || early ? (ok ? ' 달성' : ' 미달') : '';
+    return `<button class="${state}" data-act="month" data-m="${m}" aria-label="${m+1}월 ${value}${word}" title="${m+1}월${word}"><span>${m+1}월</span><b>${value}</b></button>`;
+  }).join('')}</div>`;
+}
+
+function item(g) {
+  const p = Math.round(progress(g) * 100);
+  let state = '', body = '';
+  if (g.type === 'note') {
+    state = '기록 안 함';
+  } else if (g.type === 'done') {
+    state = g.done ? (g.doneOn ? `${+g.doneOn.slice(5,7)}월 ${+g.doneOn.slice(8)}일 달성` : '달성') : '진행 전';
+  } else if (g.type === 'num') {
+    state = `${+g.cur} / ${+g.target}${esc(g.unit)}`;
+    body = meter(p);
+  } else if (g.type === 'check') {
+    state = `${g.checks.length} / ${+g.target}`;
+    body = meter(p);
+  } else if (g.type === 'log') {
+    const m = shownMonth(g), { sum, ok } = month(g, m), max = g.dir === 'max';
+    const cap = max && g.unit === '회' ? g.limit - 1 : g.limit; // 5회 미만은 최대 4회
+    const left = max ? (ok ? (cap > sum ? `${short(cap - sum, g.unit)} 남음` : '한도 도달') : '한도 초과') : (ok ? '달성' : `${short(cap - sum, g.unit)} 남음`);
+    state = `${kept(g)} / 12개월`;
+    body = `<p class="now num">${m+1}월 <b>${short(sum, g.unit)}</b> / ${max ? '최대' : '목표'} ${short(cap, g.unit)}<em>${left}</em></p>${tracker(g)}`;
+  } else {
+    state = `${g.days.length}일`;
+    body = tracker(g);
+  }
+  return `<article class="item ${entry[g.owner]?.id === g.id ? 'sel' : ''}" data-id="${esc(g.id)}">
+    <div class="line"><button class="name" data-act="pick">${esc(g.title)}</button>
+      <span class="state num">${state}</span>${g.type === 'note' ? '' : `<span class="rate num">${p}%</span>`}</div>
+    <p class="memo">${esc(g.memo || g.title)}</p>${body}
+  </article>`;
+}
+
+function calendar(g) {
+  const today = ymd(new Date()), m = shownMonth(g), log = g.type === 'log';
+  let cells = [...'일월화수목금토'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(new Date(g.year, m, 1).getDay());
+  for (let d = 1; d <= new Date(g.year, m+1, 0).getDate(); d++) {
+    const key = ymd(new Date(g.year, m, d)), on = log ? key in g.log : g.days.includes(key);
+    const value = log && on ? short(g.log[key], g.unit) : '';
+    cells += `<button type="button" data-act="day" data-day="${key}" class="${on ? 'on' : ''} ${key === today ? 'today' : ''} ${log && entry[g.owner].date === key ? 'sel' : ''}"
+      aria-pressed="${on}" aria-label="${m+1}월 ${d}일 ${value}" ${!log && key > today ? 'disabled' : ''}><i>${d}</i>${log ? `<small>${value}</small>` : ''}</button>`;
+  }
+  return `<div class="calhead"><button type="button" data-act="prev" aria-label="이전 달" ${m ? '' : 'disabled'}>${PREV}</button><span class="num">${m+1}월</span>
+    <button type="button" data-act="next" aria-label="다음 달" ${m < 11 ? '' : 'disabled'}>${NEXT}</button></div><div class="cal num ${log ? 'log' : ''}">${cells}</div>`;
+}
+
+function record(g) {
+  const { date } = entry[g.owner];
+  let body;
+  if (g.type === 'note') {
+    body = '<p class="plain">기록하지 않는 목표입니다. 달성률에도 포함되지 않습니다.</p>';
+  } else if (g.type === 'done') {
+    body = g.done ? '<button type="button" class="primary wide quiet" data-act="toggle">달성 취소</button>' : '<button type="button" class="primary wide" data-act="toggle">달성 완료</button>';
+  } else if (g.type === 'num') {
+    body = `<div class="label"><span>현재</span><span class="num">목표 ${+g.target}${esc(g.unit)}</span></div>
+      <div class="field"><button type="button" class="step" data-act="step" data-m="-1" aria-label="1 줄이기">−</button>
+      <input type="number" step="any" min="0" name="cur" aria-label="현재 값" value="${+g.cur}">
+      <button type="button" class="step" data-act="step" data-m="1" aria-label="1 늘리기">+</button></div>`;
+  } else if (g.type === 'check') { // 날짜 없이 칸만 체크
+    body = `<div class="checks num">${[...Array(+g.target).keys()].map(n => {
+      const on = g.checks.includes(n);
+      return `<button type="button" data-act="check" data-m="${n}" class="${on ? 'on' : ''}" aria-pressed="${on}">${n+1}${esc(g.unit)}</button>`;
+    }).join('')}</div>`;
+  } else if (g.type === 'log') {
+    const has = date in g.log, what = { 회:'횟수', 원:'금액', 시간:'시간 (1.5)' }[g.unit] ?? g.unit;
+    body = `<div class="label"><span class="num">${+date.slice(5,7)}월 ${+date.slice(8)}일</span>${has ? '<button type="button" data-act="clear">지우기</button>' : ''}</div>
+      <div class="field"><input name="value" inputmode="decimal" autocomplete="off" aria-label="${what}" placeholder="${g.unit === '원' ? '금액 (3만, 30000)' : what}"
+        value="${has ? g.log[date] : g.unit === '회' ? 1 : ''}"><button class="primary">${has ? '수정' : '기록'}</button></div>${calendar(g)}`;
+  } else body = calendar(g);
+  return `<h3>${esc(g.title)} 기록</h3><form data-id="${esc(g.id)}">${body}</form>`;
+}
+
+// 다시 그린 뒤에도 키보드 위치를 유지하기 위한 이름표
+const sign = el => { const s = el.closest('section'); return s && el.dataset.act &&
+  [s.dataset.owner, el.closest('.mandal, .info, .list, .entry')?.className, el.closest('[data-id]')?.dataset.id, el.tabIndex, ...Object.values(el.dataset)].join('|'); };
+
+function render() {
+  const focus = sign(document.activeElement);
+  const years = allYears(), next = Math.max(...years) + 1, today = ymd(new Date());
+  $('#year').innerHTML = years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}년</option>`).join('') + `<option value="add">${next}년 추가</option>`;
+  const dday = Math.round((new Date(`${year}-01-01`) - new Date(today)) / 864e5);
+  for (const section of document.querySelectorAll('.person')) {
+    const owner = section.dataset.owner, part = s => section.querySelector(s);
+    const goals = data.users[owner].goals.filter(g => g.year === year);
+    const pick = selected[owner], shown = pick ? goals.filter(g => g.cat === pick) : goals;
+    const chosen = pick ? shown.find(g => g.id === entry[owner]?.id) ?? shown[0] : undefined;
+    let date = entry[owner]?.date;
+    if (!date?.startsWith(`${year}-`)) date = today.startsWith(`${year}-`) ? today : `${year}-01-01`;
+    entry[owner] = { id: chosen?.id, date };
+    const habits = today.startsWith(`${year}-`) ? goals.filter(g => g.type === 'habit') : [];
+
+    part('.who').innerHTML = `<h2><b>${owner}</b>의 마일스톤</h2>${dday > 0 ? `<span class="dday num">D-${dday}</span>` : ''}
+      <span class="total">달성률<b class="num">${rateOf(goals)}%</b></span>`;
+    part('.mandal').innerHTML = mandalart(owner, goals);
+    part('.info').innerHTML = info(owner, goals, shown);
+    part('.list').innerHTML = (habits.length ? `<div class="today">오늘 ${habits.map(g => `<span data-id="${esc(g.id)}"><button data-act="day" data-day="${today}" class="${g.days.includes(today) ? 'on' : ''}" aria-pressed="${g.days.includes(today)}">${esc(g.title)}</button></span>`).join('')}</div>` : '')
+      + (chosen ? shown.map(item).join('') : `<p class="empty">${pick || !goals.length ? '등록된 목표가 없습니다.' : '대분류를 선택하면 세부 목표가 표시됩니다.'}</p>`);
+    part('.entry').innerHTML = chosen ? record(chosen) : '';
+  }
+  if (focus) [...document.querySelectorAll('[data-act]')].find(el => sign(el) === focus)?.focus({ preventScroll:true });
+}
+
+$('#app').addEventListener('click', e => {
+  const section = e.target.closest('section');
+  const el = e.target.closest('[data-act]') ?? e.target.closest('.item');
+  if (!el) return;
+  const owner = section.dataset.owner, act = el.dataset.act ?? 'pick', date = entry[owner].date;
+  if (act === 'cat') {
+    selected[owner] = selected[owner] === el.dataset.cat ? '' : el.dataset.cat;
+    entry[owner] = { date };
+    render();
+    section.querySelector('.list').scrollTop = 0;
+    return;
+  }
+  if (act === 'goal') {
+    selected[owner] = el.dataset.cat;
+    entry[owner] = { id: el.dataset.goal, date };
+    render();
+    return section.querySelector('.item.sel').scrollIntoView({ block:'nearest' });
+  }
+  const g = data.users[owner].goals.find(g => g.id === el.closest('[data-id]').dataset.id);
+  if (act === 'pick') { entry[owner] = { id: g.id, date }; return render(); }
+  if (act === 'month') {
+    months[g.id] = +el.dataset.m;
+    entry[owner] = { id: g.id, date: ymd(new Date(g.year, +el.dataset.m, 1)) };
+    return render();
+  }
+  if (act === 'prev' || act === 'next') { months[g.id] = shownMonth(g) + (act === 'next' ? 1 : -1); return render(); }
+  if (act === 'day' && g.type === 'log') {
+    entry[owner] = { id: g.id, date: el.dataset.day };
+    months[g.id] = +el.dataset.day.slice(5,7) - 1;
+    render();
+    return section.querySelector('[name=value]').select();
+  }
+  if (act === 'day') { const d = el.dataset.day; g.days = g.days.includes(d) ? g.days.filter(x => x !== d) : [...g.days, d]; }
+  if (act === 'toggle') { g.done = !g.done; g.doneOn = g.done ? ymd(new Date()) : ''; }
+  if (act === 'step') g.cur = Math.max(0, +g.cur + +el.dataset.m);
+  if (act === 'check') { const n = +el.dataset.m; g.checks = g.checks.includes(n) ? g.checks.filter(x => x !== n) : [...g.checks, n]; }
+  if (act === 'clear') delete g.log[date];
+  save(owner);
+});
+$('#app').addEventListener('change', e => {
+  if (e.target.name !== 'cur') return;
+  const owner = e.target.closest('section').dataset.owner;
+  data.users[owner].goals.find(g => g.id === entry[owner].id).cur = Math.max(0, Number(e.target.value) || 0);
+  save(owner);
+});
+$('#app').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = e.target.elements.value;
+  if (!input) return;
+  const owner = e.target.closest('section').dataset.owner, { id, date } = entry[owner];
+  const g = data.users[owner].goals.find(g => g.id === id);
+  const text = input.value.replace(/시간|[,\s원회]/g, '');
+  const value = text.endsWith('만') ? Number(text.slice(0, -1)) * 10000 : Number(text);
+  if (!text || !(value >= 0)) {
+    input.setCustomValidity('숫자로 입력하세요. 예: 30000, 3만');
+    input.reportValidity();
+    input.oninput = () => input.setCustomValidity('');
+    return;
+  }
+  g.log[date] = g.unit === '시간' ? value : Math.round(value);
+  months[g.id] = +date.slice(5,7) - 1;
+  save(owner);
+});
+
+$('#year').onchange = e => {
+  if (e.target.value !== 'add') { year = +e.target.value; return render(); }
+  year = Math.max(...allYears()) + 1;
+  for (const owner of OWNERS) { data.users[owner].years.push(year); save(owner); }
+};
+// 창으로 돌아오면 새로 불러옴. 입력하던 값이 있으면 그대로 둠
+addEventListener('focus', () => {
+  const input = document.activeElement;
+  if (input.matches?.('.field input') && input.value !== input.defaultValue) return;
+  saving.then(load);
+});
+load();
+</script>
+</html>
